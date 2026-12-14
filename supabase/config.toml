@@ -1,0 +1,3 @@
+# Formulário público. Os RPCs de gravação exigem a função no servidor.
+[functions.talentos]
+verify_jwt = false

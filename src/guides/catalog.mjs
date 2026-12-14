@@ -11,6 +11,11 @@ const documentFilters = step('.filter-bar', 'Busque e classifique', 'Pesquise pe
 const financeTabs = tabs('[aria-label="Áreas do financeiro"]', 'Contas a receber controla cobranças às empresas; Contas a pagar controla despesas; Calendário reúne os vencimentos. Feche o guia para trocar de aba e clique novamente em Como usar.');
 
 export const pageGuides = {
+  talents: guide('Banco de Talentos',
+    intro('Divulgação geral', 'Copie o link permanente para receber currículos sem vincular os cadastros a uma campanha.'),
+    step('[data-tab="dashboard"]', 'Indicadores', 'Filtre por período e campanha. Cada pessoa entra uma vez no total de candidatos, mesmo que tenha enviado o currículo várias vezes.'),
+    step('[data-tab="candidates"]', 'Candidatos', 'Confira possíveis duplicidades, veja o PDF e atualize a situação. A exportação segue os filtros aplicados.'),
+    step('[data-tab="campaigns"]', 'Campanhas', 'Crie um link para cada ação de divulgação. Ao desativar uma campanha, você mantém o histórico e bloqueia novos cadastros pelo link.')),
   'tracked-links': guide('Links rastreáveis',
     intro('Acompanhe comunicações com privacidade', 'Links gerais mostram o volume de acessos. Links individuais vinculam o acesso ao destinatário apenas no banco, sem dados pessoais na URL.'),
     rows('Crie uma campanha', 'Use campanhas para reunir links de uma mesma ação. Criar uma campanha não envia nenhuma mensagem.'),

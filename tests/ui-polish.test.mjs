@@ -8,7 +8,7 @@ const [sidebar, app, styles] = await Promise.all([
   readFile(new URL("../src/app.js", import.meta.url), "utf8"),
   readFile(new URL("../dist/styles.css", import.meta.url), "utf8"),
 ]);
-const navigation = vm.runInNewContext(`(${app.match(/const navigation = ([\s\S]*?);\n/)[1]})`);
+const navigation = vm.runInNewContext(`(${app.match(/const navigation = ([\s\S]*?);\r?\n/)[1]})`);
 
 test("sidebar tem accordion, conta no rodapé e ações acessíveis", () => {
   assert.match(sidebar, /nav-label-btn/);
@@ -56,7 +56,7 @@ test("sidebar segue a hierarquia funcional atual", () => {
   assert.doesNotMatch(app, /children:\s*\[/);
   assert.match(app, /label: "Pedagógico"/);
   assert.match(app, /\["automations", "Automações", "clock"\]/);
-  assert.deepEqual(Array.from(admin.find((group) => group.label === "Recursos Humanos").items, ([,, , meta]) => meta?.route), ["/rh", "/vagas", "/vagas/candidatos", "/vagas/processos-seletivos"]);
+  assert.deepEqual(Array.from(admin.find((group) => group.label === "Recursos Humanos").items, ([,, , meta]) => meta?.route), ["/rh", "/vagas", "/vagas/candidatos", "/vagas/talentos", "/vagas/processos-seletivos"]);
   assert.deepEqual(Array.from(admin.find((group) => group.label === "Departamento Pessoal").items, ([, label]) => label), ["Visão Geral", "Admissões", "Contratos", "Folha e Ponto", "Férias e Afastamentos", "Rescisões", "eSocial / Obrigações"]);
   assert.deepEqual(Array.from(admin.find((group) => group.label === "Financeiro").items, ([, label]) => label), ["Visão Geral", "Notas", "Custos Operacionais", "Boletos e Recebimentos"]);
 });

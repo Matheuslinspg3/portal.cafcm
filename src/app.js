@@ -1,6 +1,8 @@
 import { renderSidebar } from "./navigation/sidebar.mjs";
 import { resolveRoute, pushRoute, pushView, replaceRoute } from "./router/router.mjs";
 import { viewToUrl } from "./router/routes.mjs";
+import { renderPublicTalent, talentRoute } from "./talents/public.mjs";
+import { renderTalentAdmin } from "./talents/admin.mjs";
 
 import { createClient } from "@supabase/supabase-js";
 import { getPageGuide } from "./guides/catalog.mjs";
@@ -13,7 +15,8 @@ const SITE_ORIGIN = window.location.origin;
 const ADMIN_FUNCTION = `${SUPABASE_URL}/functions/v1/portal-admin`;
 const AUTOMATION_FUNCTION = `${SUPABASE_URL}/functions/v1/portal-automation`;
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+const publicTalentSlug = talentRoute(location.pathname);
+const supabase = publicTalentSlug !== undefined ? null : createClient(SUPABASE_URL, SUPABASE_KEY, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
@@ -106,6 +109,9 @@ const departmentPermissions = {
 const candidateStatusLabels = {
   new: "Novo",
   screening: "Em triagem",
+  contacted: "Contatado",
+  referred: "Encaminhado",
+  contracted: "Contratado",
   interview: "Em entrevistas",
   approved: "Aprovado",
   rejected: "Não aprovado",
@@ -237,6 +243,7 @@ const viewPermissions = {
   automations: "operations.read",
   "tracked-links": "operations.read",
   vacancies: "vacancies.read",
+  talents: "vacancies.manage",
   partnerships: "vacancies.read",
   companies: "companies.read",
   apprentices: "directory.read",
@@ -399,6 +406,7 @@ const navigation = {
       ["overview", "Visão Geral", "grid", { route: "/rh" }],
       ["vacancies", "Vagas", "kanban", { route: "/vagas" }],
       ["vacancies", "Candidatos", "users", { route: "/vagas/candidatos" }],
+      ["talents", "Banco de Talentos", "users", { route: "/vagas/talentos" }],
       ["vacancies", "Processos Seletivos", "tasks", { route: "/vagas/processos-seletivos" }],
     ] },
     { label: "Departamento Pessoal", items: [
@@ -661,6 +669,7 @@ function viewTitle(view) {
     notifications: ["Notificações", "Atualizações direcionadas ao seu acesso"],
     automations: ["Automações", "Alertas, documentos e comunicações"],
     "tracked-links": ["Links rastreáveis", "Campanhas, acessos e acompanhamento"],
+    talents: ["Banco de Talentos", "Captação e seleção de candidatos"],
     companies: ["Empresas", "Parceiros vinculados aos aprendizes"],
     apprentices: ["Jovens / Aprendizes", "Cadastro central dos jovens"],
     admissions: ["Admissões", "Documentos, contratos e início do jovem"],
@@ -1017,6 +1026,10 @@ async function renderView() {
       accounting: renderAccounting,
       procedures: renderProcedures,
       vacancies: renderVacancies,
+      talents: target => renderTalentAdmin(target, {
+        supabase, icon, escapeHtml, pageHead, metric, emptyState, showToast, formatPhone, formatDate,
+        downloadTextFile, csvCell, selectOptions, candidateStatusLabels, showFormError, setBusy,
+      }),
       partnerships: renderPartnerships,
       people: renderPeople,
       courses: renderCourses,
@@ -5147,6 +5160,9 @@ app.addEventListener("submit", async (event) => {
 });
 
 async function init() {
+  if (publicTalentSlug !== undefined) return renderPublicTalent(app, publicTalentSlug, {
+    endpoint: SUPABASE_URL + "/functions/v1/talentos", key: SUPABASE_KEY, brand, icon, escapeHtml, setBusy, showFormError,
+  });
   renderBoot();
   const hashParams = new URLSearchParams(location.hash.slice(1));
   const queryParams = new URLSearchParams(location.search);

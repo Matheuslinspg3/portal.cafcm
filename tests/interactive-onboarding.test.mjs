@@ -6,7 +6,7 @@ import { getPageGuide, guideKeyFor, pageGuides } from '../src/guides/catalog.mjs
 import { tourPlacement } from '../src/guides/tour.mjs';
 import { describeField } from '../src/guides/forms.mjs';
 
-const source = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+const source = (await readFile(new URL('../src/app.js', import.meta.url), 'utf8')).replace(/\r\n/g, '\n');
 const engine = await readFile(new URL('../src/guides/tour.mjs', import.meta.url), 'utf8');
 const navigation = vm.runInNewContext('(' + source.match(/const navigation = ([\s\S]*?);\n/)[1] + ')');
 const permissionSets = vm.runInNewContext('(' + source.match(/const departmentPermissions = ([\s\S]*?);\n/)[1] + ')');

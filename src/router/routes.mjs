@@ -13,6 +13,7 @@ export const routeMap = {
 
   // Recursos Humanos
   "/vagas": { view: "vacancies", title: "Vagas e candidatos", tab: "overview" },
+  "/vagas/talentos": { view: "talents", title: "Banco de Talentos" },
   "/vagas/candidatos": { view: "vacancies", title: "Vagas - Candidatos", tab: "candidates" },
   "/vagas/processos-seletivos": { view: "vacancies", title: "Vagas - Processos Seletivos", tab: "processes" },
   "/parcerias": { view: "partnerships", title: "Parcerias e jovens" },
@@ -68,6 +69,7 @@ export const viewToUrl = {
   "automations": "/automacoes",
   "tracked-links": "/comunicacao/links",
   "vacancies": "/vagas",
+  "talents": "/vagas/talentos",
   "partnerships": "/parcerias",
   "companies": "/empresas",
   "apprentices": "/jovens",
