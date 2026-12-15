@@ -94,6 +94,7 @@ create table private.talent_limits (
   hits integer not null default 1
 );
 create index talent_limits_expiry on private.talent_limits(started_at);
+alter table private.talent_limits enable row level security;
 revoke all on private.talent_limits from public, anon, authenticated;
 
 create function public.talent_rate_limit(p_key text, p_max integer) returns boolean
