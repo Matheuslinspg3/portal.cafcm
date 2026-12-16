@@ -198,3 +198,10 @@ A navegação foi recentemente refatorada para utilizar um roteador no lado do c
 - **Sidebar Dinâmica e Responsiva**: Componente de sidebar extraído, com suporte a visualização compacta (salva via `localStorage`), acordeões (accordion) com agrupamento de opções, e expansão automática baseada na rota ativa.
 - **Histórico do Navegador**: As setas de "Voltar" e "Avançar" do navegador resolvem a aba corretamente utilizando os eventos `popstate`.
 - **Roteamento Desacoplado**: O mapa de rotas encontra-se em `src/router/routes.mjs`, e a lógica do roteador em `src/router/router.mjs`. Para adicionar uma rota futura, basta incluí-la no `routeMap` e, se necessário, mapeá-la de volta via `viewToUrl`.
+
+## Notificações no celular (PWA)
+
+O Portal permite que colaboradores ativem Web Push na Central de Notificações.
+Os alertas novos de prioridade alta ou urgente são enfileirados para cada dispositivo
+autorizado, sem expor dados pessoais na notificação. Veja as instruções de migração,
+VAPID, Edge Function, Vault, Cron e validação em [docs/WEB_PUSH.md](docs/WEB_PUSH.md).

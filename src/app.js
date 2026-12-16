@@ -1,3 +1,4 @@
+import { createPushApi, pushSettingsMarkup, mountPushSettings, disconnectPushDevice, registerPushWorker } from "./push/preferences.mjs";
 import { renderSidebar } from "./navigation/sidebar.mjs";
 import { resolveRoute, pushRoute, pushView, replaceRoute } from "./router/router.mjs";
 import { viewToUrl } from "./router/routes.mjs";
@@ -13,6 +14,7 @@ const SUPABASE_URL = "https://cyovnmnxzrfptyfrivdr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_otxl6dKO3VJ4G3qsNkfyoA_cP_EY6Lg";
 const SITE_ORIGIN = window.location.origin;
 const ADMIN_FUNCTION = `${SUPABASE_URL}/functions/v1/portal-admin`;
+const PUSH_FUNCTION = `${SUPABASE_URL}/functions/v1/portal-push`;
 const AUTOMATION_FUNCTION = `${SUPABASE_URL}/functions/v1/portal-automation`;
 
 const publicTalentSlug = talentRoute(location.pathname);
@@ -25,6 +27,7 @@ const supabase = publicTalentSlug !== undefined ? null : createClient(SUPABASE_U
 });
 
 const app = document.querySelector("#app");
+const pushApi = supabase ? createPushApi(supabase, PUSH_FUNCTION, SUPABASE_KEY) : null;
 
 const state = {
   session: null,
@@ -942,6 +945,7 @@ async function loadPortal() {
   }
 
   state.profile = profile;
+  if (profile.role === "cafcm_admin") registerPushWorker().catch(() => {});
   // Use router to resolve URL to view
   const resolved = resolveRoute(state);
 
@@ -1395,6 +1399,7 @@ async function renderNotifications(content) {
   state.notificationUnreadCount = unread;
   content.innerHTML = `
     ${pageHead("Notificações", "Consulte tarefas, prazos e alertas direcionados ao seu trabalho.", unread ? `<button class="btn btn-secondary" data-read-all-notifications>${icon("check")} Marcar todas como lidas</button>` : "")}
+    ${pushSettingsMarkup()}
     <section class="notification-summary">${metric("Não lidas", unread, "bell")}${metric("Em aberto", open.length, "tasks")}${metric("Resolvidas", resolved.length, "check")}</section>
     <nav class="operations-tabs" aria-label="Filtros de notificações">${[["open", "Em aberto", open.length], ["unread", "Não lidas", unread], ["resolved", "Resolvidas", resolved.length], ["all", "Todas", notifications.length]].map(([value, label, count]) => `<button class="${state.notificationFilter === value ? "active" : ""}" data-notification-filter="${value}">${label}<span>${count}</span></button>`).join("")}</nav>
     <section class="card notification-list">
@@ -1409,6 +1414,7 @@ async function renderNotifications(content) {
       }).join("") : emptyState("Nenhuma notificação nesta visão", "Os avisos aparecem aqui quando uma tarefa ou prazo exige sua atenção.")}
     </section>
   `;
+  mountPushSettings(content.querySelector("[data-push-settings]"), pushApi).catch(() => {});
 }
 
 async function renderAutomations(content) {
@@ -3650,6 +3656,7 @@ app.addEventListener("click", async (event) => {
   if (target.hasAttribute("data-reload")) return renderPortal();
   if (target.hasAttribute("data-logout")) {
     await callAdmin({ action: "log_event", event: "session.ended" }, true).catch(() => {});
+    if (pushApi) await disconnectPushDevice(pushApi).catch(() => {});
     await supabase.auth.signOut();
     state.sessionLogged = false;
     history.replaceState({}, "", location.pathname);
