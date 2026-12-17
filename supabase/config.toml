@@ -1,3 +1,8 @@
 # Formulário público. Os RPCs de gravação exigem a função no servidor.
 [functions.talentos]
 verify_jwt = false
+
+# Zoho Mail sends an HMAC-signed webhook rather than a Supabase JWT.
+# Dedicated random enrollment token + per-source HMAC are mandatory in the handler.
+[functions.zoho-mail-webhook]
+verify_jwt = false
