@@ -11,7 +11,21 @@ export async function refreshToken(config,fetcher=fetch){
 }
 async function sendMessage(config,token,message,fetcher=fetch){
  if(message.fromAddress!==config.sender||!regionHosts[config.region]||!/^\d{1,30}$/.test(config.accountId))return 'failed';
- try{const response=await fetcher(`https://${regionHosts[config.region][1]}/api/accounts/${config.accountId}/messages`,{method:'POST',headers:{'Authorization':`Zoho-oauthtoken ${token}`,'Content-Type':'application/json','Accept':'application/json'},body:JSON.stringify(message),redirect:'error',signal:AbortSignal.timeout(12000)});let result;try{result=await response.json();}catch{return 'uncertain';}if(response.ok&&Number(result?.status?.code)===200)return 'sent';return response.status>=500?'uncertain':'failed';}catch{return 'uncertain';}
+ try{
+   const response=await fetcher(`https://${regionHosts[config.region][1]}/api/accounts/${config.accountId}/messages`,{
+     method:'POST',headers:{Authorization:`Zoho-oauthtoken ${token}`,'Content-Type':'application/json',Accept:'application/json'},
+     body:JSON.stringify(message),redirect:'error',signal:AbortSignal.timeout(12000)
+   });
+   if(response.status===429){
+     const delay=response.headers.get('retry-after')||'';
+     const seconds=/^\d+$/.test(delay)?Number(delay):Math.ceil((Date.parse(delay)-Date.now())/1000);
+     await response.body?.cancel();
+     return {retryAfter:Math.min(86400,Math.max(0,seconds||0))};
+   }
+   const result=await response.json();
+   if(response.ok&&Number(result?.status?.code)===200)return 'sent';
+   return response.status>=500||response.status===408||response.ok?'uncertain':'failed';
+ }catch{return 'uncertain';}
 }
 
 export async function sendAlert(config,token,job,fetcher=fetch){

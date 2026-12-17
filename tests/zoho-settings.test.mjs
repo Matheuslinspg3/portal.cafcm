@@ -23,6 +23,52 @@ test('setup test is labeled and sends no original mail',async()=>{
  assert.equal(await sendSetupTest(config,'synthetic-access','recipient@example.org',async(url,opts)=>{const msg=JSON.parse(opts.body);assert.match(msg.subject,/TESTE TÉCNICO/);assert.match(msg.content,/apenas um teste/);assert.equal(msg.toAddress,'recipient@example.org');return Response.json({status:{code:200}});}), 'sent');
 });
 test('sender setup hides configured state and masks credentials',()=>{
- const cfg={email_sender:'presidente@cafcm.org.br',email_recipient:'recipient@example.org',email_enabled:false};
+ const cfg={can_configure_sender:true,email_sender:'presidente@cafcm.org.br',email_recipient:'recipient@example.org',email_enabled:false};
+ assert.equal(senderSetupMarkup({...cfg,can_configure_sender:false}),'');
+ assert.equal(senderSetupMarkup({...cfg,can_configure_sender:undefined}),'');
  assert.match(senderSetupMarkup(cfg),/type="password"/);assert.match(senderSetupMarkup(cfg),/ZohoMail.messages.CREATE,ZohoMail.accounts.READ/);assert.equal(senderSetupMarkup({...cfg,email_enabled:true}),'');
+});
+
+import {dispatchEmails} from '../supabase/functions/zoho-alert-email/dispatch.mjs';
+const senderConfig={sender:'test@cafcm.org.br',region:'com',accountId:'123'};
+const pendingJob={job_id:'job',lease_token:'lease',sender:senderConfig.sender,recipient:'test@example.org',priority:'high'};
+function queue(jobs=[pendingJob],retryStatus='queued'){
+ const calls=[];
+ return {calls,async rpc(name,args){
+   calls.push({name,args});
+   if(name==='portal_zoho_claim_emails')return {data:jobs};
+   if(name==='portal_zoho_retry_email')return {data:retryStatus};
+   return {data:name==='portal_zoho_complete_email'};
+ }};
+}
+test('idle queue does not consume an OAuth refresh',async()=>{
+ const db=queue([]);let calls=0;
+ assert.equal((await dispatchEmails(db,senderConfig,async()=>{calls++;})).claimed,0);
+ assert.equal(calls,0);
+});
+test('failed refresh retries without submitting mail and respects the database cap',async()=>{
+ const db=queue([pendingJob],'failed');let calls=0;
+ const stats=await dispatchEmails(db,senderConfig,async()=>{calls++;throw Error('offline');});
+ assert.equal(calls,1);assert.equal(stats.failed,1);
+ assert.deepEqual(db.calls[1],{name:'portal_zoho_retry_email',args:{p_job:'job',p_lease:'lease',p_wait_seconds:0}});
+});
+for(const [status,expected] of [[429,'queued'],[500,'uncertain'],[408,'uncertain'],[403,'failed'],[200,'sent']]){
+ test('Zoho dispatch HTTP '+status,async()=>{
+   const db=queue();let sends=0;
+   const stats=await dispatchEmails(db,senderConfig,async url=>{
+     if(url.endsWith('/token'))return Response.json({access_token:'synthetic-token'});
+     sends++;
+     return Response.json({status:{code:status}},{status,headers:{'Retry-After':'777'}});
+   });
+   assert.equal(sends,1);assert.equal(stats[expected],1);
+   assert.equal(db.calls.length,2);
+   if(status===429)assert.equal(db.calls[1].args.p_wait_seconds,777);
+   else assert.equal(db.calls[1].args.p_status,expected);
+ });
+}
+test('uncertain completion is never resubmitted',async()=>{
+ const db=queue();const rpc=db.rpc.bind(db);
+ db.rpc=(name,args)=>name==='portal_zoho_complete_email'?Promise.reject(Error('offline')):rpc(name,args);
+ const stats=await dispatchEmails(db,senderConfig,async url=>Response.json(url.endsWith('/token')?{access_token:'synthetic-token'}:{status:{code:200}}));
+ assert.equal(stats.uncertain,1);assert.equal(db.calls.length,1);
 });

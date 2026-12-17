@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import {createClient} from 'npm:@supabase/supabase-js@2.115.0';
-import {refreshToken,sendAlert,authorizeSender,sendSetupTest} from './client.mjs';
+import {refreshToken,authorizeSender,sendSetupTest} from './client.mjs';
+import {dispatchEmails} from './dispatch.mjs';
 const env=(k:string)=>Deno.env.get(k)||'';
 const admin=createClient(env('SUPABASE_URL'),env('SUPABASE_SERVICE_ROLE_KEY'),{auth:{persistSession:false,autoRefreshToken:false}});
 const origin='https://portal.cafcm.org.br';
@@ -40,9 +41,6 @@ Deno.serve(async req=>{
  if(!/^[a-f0-9]{64}$/.test(secret))return json(401,{result:'unauthorized'});
  const {data:config,error:cfgError}=await admin.rpc('portal_zoho_dispatch_config',{p_secret:secret});
  if(cfgError||!config)return json(401,{result:'unauthorized_or_not_configured'});
- let token:string;try{token=await refreshToken(config);}catch{return json(503,{result:'oauth_unavailable'});}
- const {data,error}=await admin.rpc('portal_zoho_claim_emails',{p_sender:config.sender});
- if(error)return json(503,{result:'queue_unavailable'});
- const results=await Promise.all((data||[]).map(async(job:any)=>{const status=await sendAlert(config,token,job);const result=await admin.rpc('portal_zoho_complete_email',{p_job:job.job_id,p_lease:job.lease_token,p_status:status});return result.error||!result.data?'uncertain':status;}));
- return json(200,{claimed:results.length,sent:results.filter(x=>x==='sent').length,failed:results.filter(x=>x==='failed').length,uncertain:results.filter(x=>x==='uncertain').length});
+ const summary=await dispatchEmails(admin,config);
+ return summary?json(200,summary):json(503,{result:'queue_unavailable'});
 });
