@@ -6,3 +6,6 @@ verify_jwt = false
 # Dedicated random enrollment token + per-source HMAC are mandatory in the handler.
 [functions.zoho-mail-webhook]
 verify_jwt = false
+
+[functions.zoho-alert-email]
+verify_jwt = true

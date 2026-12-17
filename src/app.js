@@ -1,3 +1,4 @@
+import { zohoSettingsMarkup, mountZohoSettings } from "./zoho/settings.mjs";
 import { createPushApi, pushSettingsMarkup, mountPushSettings, disconnectPushDevice, registerPushWorker } from "./push/preferences.mjs";
 import { renderSidebar } from "./navigation/sidebar.mjs";
 import { resolveRoute, pushRoute, pushView, replaceRoute } from "./router/router.mjs";
@@ -1400,6 +1401,7 @@ async function renderNotifications(content) {
   content.innerHTML = `
     ${pageHead("Notificações", "Consulte tarefas, prazos e alertas direcionados ao seu trabalho.", unread ? `<button class="btn btn-secondary" data-read-all-notifications>${icon("check")} Marcar todas como lidas</button>` : "")}
     ${pushSettingsMarkup()}
+    ${profileDepartment() === "management" ? zohoSettingsMarkup() : ""}
     <section class="notification-summary">${metric("Não lidas", unread, "bell")}${metric("Em aberto", open.length, "tasks")}${metric("Resolvidas", resolved.length, "check")}</section>
     <nav class="operations-tabs" aria-label="Filtros de notificações">${[["open", "Em aberto", open.length], ["unread", "Não lidas", unread], ["resolved", "Resolvidas", resolved.length], ["all", "Todas", notifications.length]].map(([value, label, count]) => `<button class="${state.notificationFilter === value ? "active" : ""}" data-notification-filter="${value}">${label}<span>${count}</span></button>`).join("")}</nav>
     <section class="card notification-list">
@@ -1415,6 +1417,7 @@ async function renderNotifications(content) {
     </section>
   `;
   mountPushSettings(content.querySelector("[data-push-settings]"), pushApi).catch(() => {});
+  if (profileDepartment() === "management") mountZohoSettings(content.querySelector("[data-zoho-settings]"), supabase).catch(() => {});
 }
 
 async function renderAutomations(content) {
