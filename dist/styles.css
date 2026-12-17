@@ -2126,6 +2126,25 @@ input:focus, select:focus, textarea:focus {
 .notification-row small { color: #8793a3; font-size: .68rem; }
 .notification-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; flex-wrap: wrap; }
 .notification-actions .text-link { font-size: .73rem; }
+.notification-actions [data-zoho-read] { color: var(--navy-2); min-height: 42px; }
+.zoho-message {
+  width: min(620px, calc(100% - 24px)); max-width: none;
+  max-height: 88vh; max-height: 88dvh; padding: 0; border: 0;
+  border-radius: var(--radius); color: var(--ink); box-shadow: var(--shadow);
+  overscroll-behavior: contain; overflow-wrap: anywhere;
+}
+.zoho-message::backdrop { background: #071b4299; }
+.zoho-message header {
+  position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; background: var(--surface); color: var(--navy); border-bottom: 1px solid var(--line);
+}
+.zoho-message-content { padding: 20px; line-height: 1.55; }
+.zoho-message p { margin: 0; }
+.zoho-message aside { padding: 12px 15px; color: var(--navy-2); background: var(--blue-soft); border-radius: 12px; font-size: .88rem; }
+.zoho-message [data-signals] { margin-top: 6px; }
+.zoho-message h3 { margin: 20px 0 4px; color: var(--navy); font-size: 1.12rem; line-height: 1.35; }
+.zoho-message [data-sender], .zoho-message [data-source] { font-size: .85rem; color: var(--muted); }
+.zoho-message [data-body] { white-space: pre-wrap; margin: 16px 0; border-top: 1px solid var(--line); padding-top: 16px; }
 
 .apprentice-row { grid-template-columns: auto minmax(190px, 1fr) 110px minmax(180px, .8fr) auto; }
 .apprentice-metrics { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

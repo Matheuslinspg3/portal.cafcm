@@ -53,3 +53,28 @@ export function classifyMail({ subject='', summary='', html='' } = {}) {
   else if(flags.conflict || (flags.remedy && flags.adverse)) {category='dispute';score=4+Number(flags.urgent)*2;}
   return {alert:score>=4, category, priority:score>=8?'urgent':score>=4?'high':null, score};
 }
+
+// On-demand explanation for the authorized portal reader only. Historical
+// notifications retain their original category even if the rules have changed.
+export function matchingMailPhrases({subject = '', summary = ''} = {}) {
+  const {category, alert} = classifyMail({subject, summary});
+  if (!alert) return [];
+  const rules = {
+    complaint: ['complaint', 'delay', 'remedy', 'urgent'],
+    unresolved: ['delay', 'remedy', 'adverse', 'urgent'],
+    dispute: ['conflict', 'remedy', 'urgent'],
+    cancellation: ['cancellation'], legal: ['legal'], safety: ['safety']
+  };
+  // Keep original accents and case. Mask negations without shifting offsets.
+  const source = `${subject}\n${currentMessage(summary)}`.normalize('NFC')
+    .replace(/[^\p{L}\p{N}\n.!?;,-]+/gu, ' ').trim();
+  const folded = normalize(source);
+  if (source.length !== folded.length) return [];
+  const text = rejected.reduce((s, rule) => s.replace(rule, m => ' '.repeat(m.length)), folded);
+  const phrases = new Set();
+  for (const key of rules[category]) {
+    const match = patterns[key].exec(text);
+    if (match) phrases.add(source.slice(match.index, match.index + match[0].length));
+  }
+  return [...phrases];
+}
