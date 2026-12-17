@@ -8,16 +8,11 @@ O acesso de administração é validado no banco pelo perfil CAFCM ativo do depa
 
 A fila de e-mails fica desabilitada até o titular da conta remetente autorizar o acesso **de envio somente**. Não há envio pelo Gmail pessoal, não há reencaminhamento do texto original, e não há resposta automática ao cliente. Cada notificação do classificador pode enfileirar um aviso genérico para o endereço previamente autorizado; não há reenvio de alertas antigos. O envio é assíncrono e não bloqueia o push. Falhas ambíguas ficam como `uncertain` para revisão humana, evitando duplicidades.
 
-1. No console de API Zoho, crie/autorize uma integração com escopo `ZohoMail.messages.CREATE` e, se necessário somente para obter o ID da conta, `ZohoMail.accounts.READ`. Utilize o data center da conta. Não envie o refresh token, client secret ou senhas por chat. Veja [API de envio Zoho](https://www.zoho.com/mail/help/api/post-send-an-email.html).
-2. Na Edge Function `zoho-alert-email`, manter JWT habilitado e cadastrar os segredos:
-   - `ZOHO_ALERT_SENDER`: remetente institucional autorizado (deve pertencer à conta OAuth)
-   - `ZOHO_ALERT_REGION`: `com`, `eu`, `in`, `au`, `jp`, `ca` conforme a conta
-   - `ZOHO_ALERT_ACCOUNT_ID`: identificador numérico da conta remetente
-   - `ZOHO_ALERT_CLIENT_ID`, `ZOHO_ALERT_CLIENT_SECRET`, `ZOHO_ALERT_REFRESH_TOKEN`
-   - `ZOHO_ALERT_DISPATCH_SECRET`: segredo exclusivo aleatório de ao menos 32 caracteres.
-3. No Vault, salvar o mesmo segredo de despacho como `zoho_alert_dispatch_secret`. URL e JWT anon legado do gateway são os já cadastrados para o push. Executar `supabase/zoho_email_schedule.sql` somente após verificar as credenciais e o destinatário. A rotina consulta apenas a fila e só chama a função quando há trabalho. Não usar chave service_role no cron.
-4. Operador confirma no banco o endereço remetente, destino e destinatário push da configuração `public.portal_zoho_settings`; validar acesso e só então definir `email_enabled=true`. O ajuste é restrito à administração do projeto. O usuário final não pode alterar o endereço externo do aviso pelo navegador.
-5. Teste sintético autorizado e verificação do recebimento real. Se revogar OAuth, desabilite `email_enabled` e pause o cron. No futuro, submeta a migração de autenticação do cron legado antes da descontinuação do JWT legado.
+1. Entre no [console de API Zoho](https://api-console.zoho.com/) como a conta institucional remetente autorizada e crie um **Self Client**. No data center americano (com), gere um código com escopos `ZohoMail.messages.CREATE,ZohoMail.accounts.READ`. A leitura de metadados de conta serve exclusivamente para conferir a identidade; não autoriza ler mensagens.
+2. Entre no Portal CAFCM como o destinatário autorizado do push, no perfil ativo de Gestão. Em Notificações → Radar de e-mails → Autorizar avisos por e-mail, preencha o Client ID, Client Secret e código temporário. Não compartilhe esses dados por chat.
+3. O servidor troca o código, confirma a conta por e-mail principal, testa o refresh e envia um aviso explicitamente identificado como teste ao endereço já autorizado. Só então grava as credenciais no Vault e habilita o envio. O navegador não recebe os tokens. A rotina do cron verifica a fila a cada minuto, sem usar chave service_role.
+4. Confirme a chegada do teste na caixa destinatária. O recebimento real não é garantido pela resposta HTTP de aceitação do Zoho. Nenhum alerta anterior à ativação é reenviado.
+5. Se revogar OAuth, desabilite `email_enabled` pelo administrador do projeto. A rotina deixa de enviar e-mails. Não reative sem testar uma nova autorização.
 
 ## WhatsApp
 
