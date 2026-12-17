@@ -28,3 +28,25 @@ test('HMAC validates original bytes and rejects tampering',async()=>{const secre
 test('preserves 19-digit Zoho ID without rounding and rejects stale events',()=>{const received=Date.now();const body=new TextEncoder().encode(`{"messageId":1560840837125110001,"receivedTime":${received},"subject":"teste","summary":"ok"}`);assert.equal(parseZohoEvent(body).messageId,'1560840837125110001');assert.equal(parseZohoEvent(new TextEncoder().encode(`{"messageId":"1","receivedTime":${received-90000000},"subject":"teste","summary":"ok"}`)),null);});
 test('invalid payload and missing body cannot trigger',()=>{assert.equal(parseZohoEvent(new TextEncoder().encode('{}')),null);assert.throws(()=>parseZohoEvent(new TextEncoder().encode('oops')));});
 test('token SHA-256 and payload limit',async()=>{assert.equal(validToken('a'.repeat(64)),true);assert.equal(validToken('a'.repeat(63)),false);assert.equal((await sha256Hex('token')).length,64);assert.rejects(limitedBody(new Request('https://example.com',{method:'POST',body:'abc'}),2),/large/);});
+
+for (const [summary, expected] of [
+  ['Já enviei o contrato assinado, obrigada.', 'neutral'],
+  ['Já enviei o contrato, mas ainda não recebi resposta.', 'unresolved'],
+  ['Sem reclamação, obrigado pelo atendimento.', 'neutral'],
+  ['Não temos reclamações.', 'neutral'],
+  ['Não tenho nada a reclamar.', 'neutral'],
+  ['Não tenho reclamações do curso, mas a cobrança é indevida.', 'dispute'],
+  ['Quero registrar uma queixa sobre o atendimento.', 'complaint'],
+  ['Relato um conflito com o supervisor e solicito intervenção da gestão.', 'dispute'],
+  ['Não houve conflito entre os participantes.', 'neutral'],
+  ['Material da oficina de mediação de conflitos.', 'neutral'],
+  ['Fui ameaçada no trabalho.', 'safety'],
+  ['Não fui ameaçada.', 'neutral'],
+]) {
+  test('Radar: '+summary, () => {
+    const decision = classifyMail({summary});
+    assert.equal(decision.category, expected);
+    assert.equal(decision.alert, expected !== 'neutral');
+    if (expected === 'safety') assert.equal(decision.priority, 'urgent');
+  });
+}

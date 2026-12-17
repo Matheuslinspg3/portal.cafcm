@@ -1,5 +1,5 @@
 export function senderSetupMarkup(cfg){
- if(cfg.email_enabled||!cfg.email_sender||!cfg.email_recipient)return '';
+ if(cfg.can_configure_sender!==true||cfg.email_enabled||!cfg.email_sender||!cfg.email_recipient)return '';
  return `<details style="margin:16px 0"><summary>Autorizar avisos por e-mail</summary>
    <p class="muted-note">Entre na conta remetente da presidência no <a href="https://api-console.zoho.com/" target="_blank" rel="noopener noreferrer">console oficial do Zoho</a>. Crie um Self Client e, em Generate Code, selecione os escopos <code>ZohoMail.messages.CREATE,ZohoMail.accounts.READ</code>. O código é temporário. A permissão de contas serve somente para identificar o remetente.</p>
    <form data-zoho-sender autocomplete="off">

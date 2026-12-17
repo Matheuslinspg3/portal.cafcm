@@ -4,8 +4,9 @@ begin;
 do $$
 declare staff uuid; box uuid; token text := repeat('a',64); message_hash text := repeat('b',64); secret text := 'synthetic-test-secret'; secret_matches boolean; n integer;
 begin
-  select id into staff from public.profiles where role='cafcm_admin' and is_active limit 1;
-  if staff is null then raise exception 'Create an active CAFCM test profile'; end if;
+  select id into staff from public.profiles where role='cafcm_admin' and department='management' and is_active limit 1;
+  if staff is null then raise exception 'Create an active CAFCM management test profile'; end if;
+  update public.portal_zoho_settings set push_recipient_id=staff, email_enabled=false, min_priority='high', categories=array['complaint'] where singleton;
   insert into public.portal_zoho_mailboxes(mailbox,recipient_id,token_hash,enabled,enrollment_expires_at)
   values('synthetic-fixture@cafcm.org.br',staff,token,true,now()+interval '30 minutes') returning id into box;
   if not (select can_register from public.portal_zoho_webhook_source(token)) then raise exception 'Enrollment rejected';end if;
