@@ -1,3 +1,4 @@
+import { canViewZohoMessage, mountZohoNotificationReader } from "./zoho/message.mjs";
 import { zohoSettingsMarkup, mountZohoSettings } from "./zoho/settings.mjs";
 import { createPushApi, pushSettingsMarkup, mountPushSettings, disconnectPushDevice, registerPushWorker } from "./push/preferences.mjs";
 import { renderSidebar } from "./navigation/sidebar.mjs";
@@ -1408,14 +1409,19 @@ async function renderNotifications(content) {
       ${visible.length ? visible.map((item) => {
         const destination = item.target_view || (item.entity_type === "task" ? "tasks" : item.entity_type === "pipeline_item" ? "pipelines" : "notifications");
         const canOpen = destination !== "notifications" && canAccessView(destination);
+        const showMail = canViewZohoMessage(item, state.profile);
+        const message = showMail ? item.message.replace("Consulte a caixa Zoho. ", "") : item.message;
         return `<article class="notification-row ${item.is_read ? "" : "unread"}">
         <span class="notification-symbol notification-${item.kind}">${icon(item.kind === "urgent" || item.kind === "attention" ? "alert" : item.kind === "task" ? "tasks" : "bell")}</span>
-        <div><div class="notification-title"><strong>${escapeHtml(item.title)}</strong>${item.is_read ? "" : `<span>Nova</span>`}${item.status === "resolved" ? `<span class="notification-resolved">Resolvida</span>` : ""}</div><p>${escapeHtml(item.message)}</p><small>${item.due_at ? `Prazo ${formatDate(item.due_at, true)} · ` : ""}${formatDate(item.created_at, true)}</small></div>
-        <div class="notification-actions">${canOpen ? `<button class="btn btn-small btn-secondary" data-open-notification="${item.id}" data-notification-target="${destination}">Abrir</button>` : ""}${!item.is_read ? `<button class="text-link" data-read-notification="${item.id}">Marcar como lida</button>` : ""}${(item.status || "open") === "open" ? `<button class="text-link" data-dismiss-notification="${item.id}">Dispensar</button>` : ""}</div>
+        <div><div class="notification-title"><strong>${escapeHtml(item.title)}</strong>${item.is_read ? "" : `<span>Nova</span>`}${item.status === "resolved" ? `<span class="notification-resolved">Resolvida</span>` : ""}</div><p>${escapeHtml(message)}</p><small>${item.due_at ? `Prazo ${formatDate(item.due_at, true)} · ` : ""}${formatDate(item.created_at, true)}</small></div>
+        <div class="notification-actions">
+          ${showMail ? `<button type="button" class="btn btn-small btn-secondary" data-zoho-read="${escapeHtml(item.id)}" aria-haspopup="dialog">${icon("mail")} Ver e-mail</button>` : ""}
+          ${canOpen ? `<button class="btn btn-small btn-secondary" data-open-notification="${item.id}" data-notification-target="${destination}">Abrir</button>` : ""}${!item.is_read ? `<button class="text-link" data-read-notification="${item.id}">Marcar como lida</button>` : ""}${(item.status || "open") === "open" ? `<button class="text-link" data-dismiss-notification="${item.id}">Dispensar</button>` : ""}</div>
       </article>`;
       }).join("") : emptyState("Nenhuma notificação nesta visão", "Os avisos aparecem aqui quando uma tarefa ou prazo exige sua atenção.")}
     </section>
   `;
+  mountZohoNotificationReader(content.querySelector(".notification-list"), supabase, visible, state.profile);
   mountPushSettings(content.querySelector("[data-push-settings]"), pushApi).catch(() => {});
   if (profileDepartment() === "management") mountZohoSettings(content.querySelector("[data-zoho-settings]"), supabase).catch(() => {});
 }
@@ -5183,6 +5189,9 @@ async function init() {
   const authError = queryParams.get("error_description") || hashParams.get("error_description");
 
   supabase.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" || state.session?.user?.id !== session?.user?.id) {
+      app.querySelector("dialog.zoho-message[open]")?.close();
+    }
     state.session = session;
     if (event === "PASSWORD_RECOVERY") {
       window.setTimeout(renderPasswordSetup, 0);
