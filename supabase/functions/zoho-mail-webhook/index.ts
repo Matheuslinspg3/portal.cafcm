@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.115.0';
 import { classifyMail } from './classifier.mjs';
+import { archiveEvidence } from './archive.mjs';
 import { validToken, sha256Hex, verifyZohoSignature, limitedBody, parseZohoEvent } from './security.mjs';
 const server = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {auth:{persistSession:false,autoRefreshToken:false}});
 const reply = (status:number, result:string) => new Response(JSON.stringify({result}), {status,headers:{'Content-Type':'application/json','Cache-Control':'no-store'}});
@@ -27,12 +28,12 @@ Deno.serve(async (req:Request)=>{
       return registered?reply(200,'registered'):reply(409,'already_registered');
     }
     if(!await verifyZohoSignature(row.hook_secret,bytes,signature)) return reply(401,'unauthorized');
-    // The original raw payload is used only in memory, not sent to other services or recorded.
+    // Non-alert mail stays in memory only. Only qualifying alerts archive bounded text.
     let event;try{event=parseZohoEvent(bytes);}catch{return reply(400,'invalid_payload');}
     if(!event) return reply(200,'ignored');
     const decision=classifyMail(event);
     if(!decision.alert) return reply(200,'ignored');
-    const {data,error:alertError}=await server.rpc('portal_zoho_record_alert',{p_token_hash:tokenHash,p_message_hash:await sha256Hex(event.messageId),p_category:decision.category,p_priority:decision.priority,p_received_at:event.receivedAt});
+    const {data,error:alertError}=await server.rpc('portal_zoho_record_alert_archive',{p_token_hash:tokenHash,p_message_hash:await sha256Hex(event.messageId),p_category:decision.category,p_priority:decision.priority,p_received_at:event.receivedAt,p_evidence:archiveEvidence(event)});
     if(alertError) return reply(503,'temporarily_unavailable');
     return reply(200,data?'alert_created':'ignored');
   }catch{return reply(503,'temporarily_unavailable');}
