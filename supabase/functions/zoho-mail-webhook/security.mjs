@@ -22,5 +22,5 @@ export function parseZohoEvent(bytes) {
   const received=Number(payload.receivedTime??payload.sentDateInGMT);
   if (!Number.isFinite(received)||received<0||received>Date.now()+300000||received<Date.now()-86400000) return null;
   if (typeof payload.subject!=='string' || (typeof payload.summary!=='string'&&typeof payload.html!=='string')) return null;
-  return { messageId, receivedAt:new Date(received).toISOString(), subject:payload.subject.slice(0,1000), summary:typeof payload.summary==='string'?payload.summary.slice(0,60000):'', html:typeof payload.html==='string'?payload.html.slice(0,250000):'' };
+  return { sender:typeof payload.fromAddress==='string'?payload.fromAddress.slice(0,500):'', sourceTruncated: (typeof payload.html==='string'&&payload.html.length>250000)||(typeof payload.summary==='string'&&payload.summary.length>60000)||payload.subject.length>1000, messageId, receivedAt:new Date(received).toISOString(), subject:payload.subject.slice(0,1000), summary:typeof payload.summary==='string'?payload.summary.slice(0,60000):'', html:typeof payload.html==='string'?payload.html.slice(0,250000):'' };
 }
