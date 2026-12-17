@@ -1,6 +1,6 @@
 import {senderSetupMarkup,mountSenderSetup} from './sender.mjs';
 import {zohoArchiveMarkup,mountZohoArchive} from './archive.mjs';
-const categories = [['complaint','Insatisfação e reclamações'],['unresolved','Falta de retorno ou problema não resolvido'],['dispute','Contestação e cobrança indevida'],['cancellation','Intenção de cancelar'],['legal','Escalada jurídica'],['safety','Relato grave']];
+const categories = [['complaint','Insatisfação e reclamações'],['unresolved','Falta de retorno ou problema não resolvido'],['dispute','Conflitos, contestações e cobranças indevidas'],['cancellation','Intenção de cancelar'],['legal','Escalada jurídica'],['safety','Relato grave']];
 const escape = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const institutionalEmail = value => /^[a-z0-9._%+-]+@cafcm\.org\.br$/i.test(String(value).trim()) && String(value).trim().length<=254;
 export function mailboxStatus(row, now=Date.now()) {
